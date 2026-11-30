@@ -680,14 +680,17 @@ EXTERN_C BOOL WINAPI MileStartService(
     _Out_ LPSERVICE_STATUS_PROCESS ServiceStatus)
 {
     BOOL Result = FALSE;
+    DWORD LastError = ERROR_INVALID_FUNCTION;
+    SC_HANDLE ServiceControlManagerHandle = nullptr;
+    SC_HANDLE ServiceHandle = nullptr;
 
-    SC_HANDLE ServiceControlManagerHandle = ::OpenSCManagerW(
+    ServiceControlManagerHandle = ::OpenSCManagerW(
         nullptr,
         nullptr,
         SC_MANAGER_CONNECT);
     if (ServiceControlManagerHandle)
     {
-        SC_HANDLE ServiceHandle = ::OpenServiceW(
+        ServiceHandle = ::OpenServiceW(
             ServiceControlManagerHandle,
             ServiceName,
             SERVICE_QUERY_STATUS | SERVICE_START);
@@ -698,11 +701,27 @@ EXTERN_C BOOL WINAPI MileStartService(
                 0,
                 nullptr,
                 ServiceStatus);
-
-            ::CloseServiceHandle(ServiceHandle);
         }
+    }
 
+    if (!Result)
+    {
+        LastError = ::GetLastError();
+    }
+
+    if (ServiceHandle)
+    {
+        ::CloseServiceHandle(ServiceHandle);
+    }
+
+    if (ServiceControlManagerHandle)
+    {
         ::CloseServiceHandle(ServiceControlManagerHandle);
+    }
+
+    if (!Result)
+    {
+        ::SetLastError(LastError);
     }
 
     return Result;
@@ -713,14 +732,17 @@ EXTERN_C BOOL WINAPI MileStopService(
     _Out_ LPSERVICE_STATUS_PROCESS ServiceStatus)
 {
     BOOL Result = FALSE;
+    DWORD LastError = ERROR_INVALID_FUNCTION;
+    SC_HANDLE ServiceControlManagerHandle = nullptr;
+    SC_HANDLE ServiceHandle = nullptr;
 
-    SC_HANDLE ServiceControlManagerHandle = ::OpenSCManagerW(
+    ServiceControlManagerHandle = ::OpenSCManagerW(
         nullptr,
         nullptr,
         SC_MANAGER_CONNECT);
     if (ServiceControlManagerHandle)
     {
-        SC_HANDLE ServiceHandle = ::OpenServiceW(
+        ServiceHandle = ::OpenServiceW(
             ServiceControlManagerHandle,
             ServiceName,
             SERVICE_QUERY_STATUS | SERVICE_STOP);
@@ -729,11 +751,27 @@ EXTERN_C BOOL WINAPI MileStopService(
             Result = ::MileStopServiceByHandle(
                 ServiceHandle,
                 ServiceStatus);
-
-            ::CloseServiceHandle(ServiceHandle);
         }
+    }
 
+    if (!Result)
+    {
+        LastError = ::GetLastError();
+    }
+
+    if (ServiceHandle)
+    {
+        ::CloseServiceHandle(ServiceHandle);
+    }
+
+    if (ServiceControlManagerHandle)
+    {
         ::CloseServiceHandle(ServiceControlManagerHandle);
+    }
+
+    if (!Result)
+    {
+        ::SetLastError(LastError);
     }
 
     return Result;
