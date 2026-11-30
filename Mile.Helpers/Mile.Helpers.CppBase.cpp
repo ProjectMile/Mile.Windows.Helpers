@@ -191,7 +191,7 @@ namespace
         // Initialize the SplitArguments.
         std::vector<StringType> SplitArguments;
 
-        typename StringType::value_type c = L'\0';
+        typename StringType::value_type c = '\0';
         int copy_character; /* 1 = copy char to *args */
         unsigned numslash; /* num of backslashes seen */
 
@@ -228,10 +228,7 @@ namespace
         {
             p--;
         }
-        else
-        {
-            Buffer.resize(Buffer.size() - 1);
-        }
+        Buffer.resize(Buffer.size() - 1);
 
         // Save te argument.
         SplitArguments.push_back(Buffer);
@@ -296,7 +293,7 @@ namespace
                 // Copy slashes:
                 while (numslash--)
                 {
-                    Buffer.push_back(L'\\');
+                    Buffer.push_back('\\');
                 }
 
                 // If at end of arg, break loop:
