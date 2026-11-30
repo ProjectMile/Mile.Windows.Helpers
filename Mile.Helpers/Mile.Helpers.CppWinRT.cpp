@@ -19,6 +19,7 @@
 namespace winrt
 {
     using Windows::ApplicationModel::Package;
+    using Windows::ApplicationModel::Resources::Core::ResourceCandidate;
     using Windows::ApplicationModel::Resources::Core::ResourceManager;
     using Windows::ApplicationModel::Resources::Core::ResourceMap;
 }
@@ -52,13 +53,15 @@ winrt::hstring Mile::WinRT::GetLocalizedString(
 
         if (CurrentResourceMap.HasKey(ResourcePath))
         {
-            return CurrentResourceMap.Lookup(
-                ResourcePath).Candidates().GetAt(0).ValueAsString();
+            winrt::ResourceCandidate Candidate =
+                CurrentResourceMap.Lookup(ResourcePath).Resolve();
+            if (Candidate)
+            {
+                return Candidate.ValueAsString();
+            }
         }
-        else
-        {
-            return FallbackString;
-        }
+
+        return FallbackString;
     }
     catch (...)
     {
