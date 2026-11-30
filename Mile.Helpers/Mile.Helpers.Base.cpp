@@ -1461,10 +1461,14 @@ EXTERN_C BOOL WINAPI MileSetWofFileCompressionAttributeByHandle(
         nullptr,
         0,
         &BytesReturned);
-    if (ERROR_COMPRESSION_NOT_BENEFICIAL == ::GetLastError() ||
-        ERROR_MR_MID_NOT_FOUND == ::GetLastError())
+    if (!Result)
     {
-        Result = TRUE;
+        DWORD LastError = ::GetLastError();
+        if (ERROR_COMPRESSION_NOT_BENEFICIAL == LastError ||
+            ERROR_MR_MID_NOT_FOUND == LastError)
+        {
+            Result = TRUE;
+        }
     }
 
     return Result;
@@ -1482,9 +1486,13 @@ EXTERN_C BOOL WINAPI MileRemoveWofFileCompressionAttributeByHandle(
         nullptr,
         0,
         &BytesReturned);
-    if (ERROR_OBJECT_NOT_EXTERNALLY_BACKED == ::GetLastError())
+    if (!Result)
     {
-        Result = TRUE;
+        DWORD LastError = ::GetLastError();
+        if (ERROR_OBJECT_NOT_EXTERNALLY_BACKED == LastError)
+        {
+            Result = TRUE;
+        }
     }
 
     return Result;
