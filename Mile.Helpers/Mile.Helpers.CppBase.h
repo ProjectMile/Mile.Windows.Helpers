@@ -211,7 +211,7 @@ namespace Mile
     /**
      * @brief Creates a thread to execute within the virtual address space of
      *        the calling process.
-     * @tparam FuncType The function type.
+     * @tparam FunctionType The function type.
      * @param StartFunction The start function.
      * @param lpThreadAttributes A pointer to a SECURITY_ATTRIBUTES structure
      *                           that determines whether the returned handle
@@ -226,30 +226,43 @@ namespace Mile
      *         To get extended error information, call GetLastError.
      * @remark For more information, see CreateThread.
     */
-    template<class FuncType>
+    template<class FunctionType>
     HANDLE CreateThread(
-        _In_ FuncType&& StartFunction,
+        _In_ FunctionType&& StartFunction,
         _In_opt_ LPSECURITY_ATTRIBUTES lpThreadAttributes = nullptr,
         _In_ SIZE_T dwStackSize = 0,
         _In_ DWORD dwCreationFlags = 0,
         _Out_opt_ LPDWORD lpThreadId = nullptr)
     {
+        using DecayedFunctionType = typename std::decay<FunctionType>::type;
+
         auto ThreadFunctionInternal = [](LPVOID lpThreadParameter) -> DWORD
         {
-            auto function = reinterpret_cast<FuncType*>(
+            auto Function = reinterpret_cast<DecayedFunctionType*>(
                 lpThreadParameter);
-            (*function)();
-            delete function;
+            (*Function)();
+            delete Function;
             return 0;
         };
 
-        return ::MileCreateThread(
+        DecayedFunctionType* FunctionObject = new DecayedFunctionType(
+            std::forward<FunctionType>(StartFunction));
+
+        HANDLE ThreadHandle = ::MileCreateThread(
             lpThreadAttributes,
             dwStackSize,
             ThreadFunctionInternal,
-            reinterpret_cast<LPVOID>(new FuncType(std::move(StartFunction))),
+            reinterpret_cast<LPVOID>(FunctionObject),
             dwCreationFlags,
             lpThreadId);
+        if (!ThreadHandle)
+        {
+            DWORD LastError = ::GetLastError();
+            delete FunctionObject;
+            ::SetLastError(LastError);
+        }
+
+        return ThreadHandle;
     }
 
     /**
