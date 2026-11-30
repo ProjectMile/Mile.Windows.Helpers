@@ -1631,13 +1631,14 @@ EXTERN_C BOOL WINAPI MileCreateDirectory(
                 }
                 else
                 {
+                    Buffer[i] = (PathName[i] == L'/') ? L'\\' : PathName[i];
+
                     Result = ::CreateDirectoryW(Buffer, nullptr);
                     if (!Result)
                     {
                         LastError = ::GetLastError();
                         DWORD Attributes = ::GetFileAttributesW(Buffer);
-                        if (ERROR_ALREADY_EXISTS == LastError &&
-                            INVALID_FILE_ATTRIBUTES != Attributes &&
+                        if (INVALID_FILE_ATTRIBUTES != Attributes &&
                             FILE_ATTRIBUTE_DIRECTORY & Attributes)
                         {
                             Result = TRUE;
@@ -1647,8 +1648,6 @@ EXTERN_C BOOL WINAPI MileCreateDirectory(
                             break;
                         }
                     }
-
-                    Buffer[i] = (PathName[i] == L'/') ? L'\\' : PathName[i];
                 }
             }
 
