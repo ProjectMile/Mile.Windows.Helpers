@@ -274,42 +274,29 @@ namespace Mile
      *                   requested change. This handle should not be a pipe
      *                   handle.
      * @param CallbackFunction The file enumerate callback function.
-     * @return An HResult object containing the error code.
+     * @return If the function succeeds, the return value is TRUE. If the
+     *         function fails, the return value is FALSE. To get extended error
+     *         information, call GetLastError.
     */
     template<class CallbackType>
     BOOL EnumerateFileByHandle(
         _In_ HANDLE FileHandle,
         _In_ CallbackType&& CallbackFunction)
     {
-        BOOL Result = FALSE;
-
-        CallbackType* CallbackObject = new CallbackType(
-            std::move(CallbackFunction));
-        if (CallbackObject)
+        auto FileEnumerateCallback = [](
+            _In_ PMILE_FILE_ENUMERATE_INFORMATION Information,
+            _In_opt_ LPVOID Context) -> BOOL
         {
-            auto FileEnumerateCallback = [](
-                _In_ PMILE_FILE_ENUMERATE_INFORMATION Information,
-                _In_opt_ LPVOID Context) -> BOOL
-            {
-                auto Callback = reinterpret_cast<CallbackType*>(Context);
-                BOOL Result = (*Callback)(Information);
+            auto Callback = reinterpret_cast<
+                typename std::remove_reference<CallbackType>::type*>(Context);
+            return (*Callback)(Information);
+        };
 
-                return Result;
-            };
-
-            Result = ::MileEnumerateFileByHandle(
-                FileHandle,
-                FileEnumerateCallback,
-                reinterpret_cast<LPVOID>(CallbackObject));
-
-            delete CallbackObject;
-        }
-        else
-        {
-            ::SetLastError(ERROR_OUTOFMEMORY);
-        }
-
-        return Result;
+        return ::MileEnumerateFileByHandle(
+            FileHandle,
+            FileEnumerateCallback,
+            const_cast<LPVOID>(reinterpret_cast<LPCVOID>(
+                std::addressof(CallbackFunction))));
     }
 
     /**
