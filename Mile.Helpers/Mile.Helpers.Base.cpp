@@ -526,15 +526,15 @@ EXTERN_C BOOL WINAPI MileStartServiceByHandle(
                 break;
             }
 
-            Result = ::StartServiceW(
+            if (!::StartServiceW(
                 ServiceHandle,
                 NumServiceArgs,
-                ServiceArgVectors);
-            if (!Result)
+                ServiceArgVectors))
             {
                 break;
             }
 
+            StartTick = 0;
             FinalStatusMode = true;
         }
         else if (
@@ -545,31 +545,21 @@ EXTERN_C BOOL WINAPI MileStartServiceByHandle(
         {
             ULONGLONG CurrentTick = ::GetTickCount64();
 
-            if (!StartTick)
+            if (!StartTick ||
+                ServiceStatus->dwCheckPoint > PreviousCheckPoint)
             {
                 StartTick = CurrentTick;
                 PreviousCheckPoint = ServiceStatus->dwCheckPoint;
-
-                // Same as the .Net System.ServiceProcess, wait 250ms.
-                ::SleepEx(250, FALSE);
             }
-            else
+            else if (CurrentTick - StartTick > ServiceStatus->dwWaitHint)
             {
-                // Check the timeout if the checkpoint is not increased.
-                if (ServiceStatus->dwCheckPoint <= PreviousCheckPoint)
-                {
-                    ULONGLONG ElapseTick = CurrentTick - StartTick;
-                    if (ElapseTick > ServiceStatus->dwWaitHint)
-                    {
-                        Result = FALSE;
-                        ::SetLastError(ERROR_TIMEOUT);
-                        break;
-                    }
-                }
-
-                // Continue looping.
-                StartTick = 0;
+                Result = FALSE;
+                ::SetLastError(ERROR_TIMEOUT);
+                break;
             }
+
+            // Same as the .Net System.ServiceProcess, wait 250ms.
+            ::SleepEx(250, FALSE);
         }
         else
         {
@@ -616,15 +606,15 @@ EXTERN_C BOOL WINAPI MileStopServiceByHandle(
                 break;
             }
 
-            Result = ::ControlService(
+            if (!::ControlService(
                 ServiceHandle,
                 SERVICE_CONTROL_STOP,
-                reinterpret_cast<LPSERVICE_STATUS>(ServiceStatus));
-            if (!Result)
+                reinterpret_cast<LPSERVICE_STATUS>(ServiceStatus)))
             {
                 break;
             }
 
+            StartTick = 0;
             FinalStatusMode = true;
         }
         else if (SERVICE_STOPPED == ServiceStatus->dwCurrentState)
@@ -640,31 +630,21 @@ EXTERN_C BOOL WINAPI MileStopServiceByHandle(
         {
             ULONGLONG CurrentTick = ::GetTickCount64();
 
-            if (!StartTick)
+            if (!StartTick ||
+                ServiceStatus->dwCheckPoint > PreviousCheckPoint)
             {
                 StartTick = CurrentTick;
                 PreviousCheckPoint = ServiceStatus->dwCheckPoint;
-
-                // Same as the .Net System.ServiceProcess, wait 250ms.
-                ::SleepEx(250, FALSE);
             }
-            else
+            else if (CurrentTick - StartTick > ServiceStatus->dwWaitHint)
             {
-                // Check the timeout if the checkpoint is not increased.
-                if (ServiceStatus->dwCheckPoint <= PreviousCheckPoint)
-                {
-                    ULONGLONG ElapseTick = CurrentTick - StartTick;
-                    if (ElapseTick > ServiceStatus->dwWaitHint)
-                    {
-                        Result = FALSE;
-                        ::SetLastError(ERROR_TIMEOUT);
-                        break;
-                    }
-                }
-
-                // Continue looping.
-                StartTick = 0;
+                Result = FALSE;
+                ::SetLastError(ERROR_TIMEOUT);
+                break;
             }
+
+            // Same as the .Net System.ServiceProcess, wait 250ms.
+            ::SleepEx(250, FALSE);
         }
         else
         {
