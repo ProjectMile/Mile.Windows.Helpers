@@ -374,7 +374,8 @@ EXTERN_C BOOL WINAPI MileAllowDarkModeForWindow(
 
 EXTERN_C BOOL WINAPI MileShouldAppsUseHighContrastMode()
 {
-    HIGHCONTRAST HighContrast;
+    HIGHCONTRASTW HighContrast = {};
+    HighContrast.cbSize = sizeof(HIGHCONTRASTW);
     if (::SystemParametersInfoW(
         SPI_GETHIGHCONTRAST,
         sizeof(HIGHCONTRASTW),
